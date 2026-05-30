@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QualiSense — SPL Biscuit Quality Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:         #F5F7FA;
+  --bg2:        #FFFFFF;
+  --bg3:        #EEF1F6;
+  --border:     #E2E8F0;
+  --border2:    #CBD5E1;
+  --accent:     #2563EB;
+  --accent-soft:rgba(37,99,235,0.08);
+  --pass:       #16A34A;
+  --pass-dim:   #DCFCE7;
+  --fail:       #DC2626;
+  --fail-dim:   #FEE2E2;
+  --warn:       #D97706;
+  --warn-dim:   #FEF3C7;
+  --purple:     #7C3AED;
+  --purple-dim: #EDE9FE;
+  --text:       #0F172A;
+  --text2:      #475569;
+  --text3:      #94A3B8;
+  --mono:       'IBM Plex Mono', monospace;
+  --display:    'Syne', sans-serif;
+  --body:       'DM Sans', sans-serif;
+  --rad:        10px;
+  --rad-lg:     14px;
+  --shadow:     0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md:  0 4px 16px rgba(15,23,42,0.08), 0 1px 3px rgba(15,23,42,0.04);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background-image:radial-gradient(circle,#CBD5E1 1px,transparent 1px);
+  background-size:28px 28px;
+  opacity:.4;
+  pointer-events:none;z-index:0;
+}
+body::after {
+  content:'';
+  position:fixed;top:-120px;right:-120px;
+  width:480px;height:480px;
+  background:radial-gradient(circle,rgba(37,99,235,0.06) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+.app {
+  position:relative;z-index:1;
+  max-width:1200px;margin:0 auto;
+  padding:0 28px 60px;
+}
+
+/* HEADER */
+.header {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:26px 0 22px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:26px;
+  animation:fadeDown .5s ease both;
+}
+.logo{display:flex;align-items:center;gap:13px}
+.logo-mark {
+  width:40px;height:40px;
+  background:linear-gradient(135deg,#1D4ED8,#3B82F6);
+  border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(37,99,235,0.28);
+}
+.logo-mark i{color:#fff;font-size:18px}
+.logo-name{font-family:var(--display);font-size:20px;font-weight:800;letter-spacing:-.5px}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:1px;font-weight:300}
+.header-right{display:flex;align-items:center;gap:10px}
+.pulse-dot{
+  width:7px;height:7px;
+  background:var(--pass);border-radius:50%;
+  box-shadow:0 0 0 2px #DCFCE7;
+  animation:pulse 2s infinite;
+}
+.header-tag{
+  font-size:11px;color:var(--text2);
+  background:var(--bg2);border:1px solid var(--border);
+  padding:5px 12px;border-radius:99px;
+  box-shadow:var(--shadow);
+}
+
+/* NAV */
+.nav {
+  display:flex;gap:4px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rad-lg);padding:5px;
+  margin-bottom:26px;width:fit-content;
+  box-shadow:var(--shadow);
+  animation:fadeDown .5s .1s ease both;
+}
+.nav-btn {
+  display:flex;align-items:center;gap:7px;
+  padding:8px 18px;border-radius:9px;border:none;
+  background:transparent;cursor:pointer;
+  font-size:13px;font-family:var(--body);
+  color:var(--text3);font-weight:400;
+  transition:all .2s;
+}
+.nav-btn:hover{color:var(--text2);background:var(--bg3)}
+.nav-btn.active{
+  background:var(--accent);color:#fff;
+  font-weight:500;
+  box-shadow:0 2px 10px rgba(37,99,235,.3);
+}
+.nav-btn i{font-size:15px}
+
+/* PAGES */
+.page{display:none;animation:fadeIn .3s ease both}
+.page.active{display:block}
+
+/* METRIC GRID */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.metric {
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rad-lg);padding:18px 20px;
+  position:relative;overflow:hidden;
+  box-shadow:var(--shadow);
+  transition:box-shadow .2s,transform .2s;
+}
+.metric:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.metric-stripe{position:absolute;top:0;left:0;right:0;height:3px}
+.metric-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:15px}
+.mi-blue  {background:rgba(37,99,235,.1); color:var(--accent)}
+.mi-green {background:var(--pass-dim);    color:var(--pass)}
+.mi-warn  {background:var(--warn-dim);    color:var(--warn)}
+.mi-purple{background:var(--purple-dim);  color:var(--purple)}
+.metric-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.metric-value{font-family:var(--display);font-size:28px;font-weight:700;line-height:1;letter-spacing:-1px}
+.metric-badge{display:inline-block;font-size:10px;padding:3px 8px;border-radius:5px;margin-top:8px;font-weight:600}
+.mb-up    {background:var(--pass-dim);   color:var(--pass)}
+.mb-warn  {background:var(--warn-dim);   color:var(--warn)}
+.mb-info  {background:rgba(37,99,235,.09);color:var(--accent)}
+.mb-purple{background:var(--purple-dim); color:var(--purple)}
+
+/* CARDS */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card {
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rad-lg);padding:20px 22px;
+  box-shadow:var(--shadow);transition:box-shadow .2s;
+}
+.card:hover{box-shadow:var(--shadow-md)}
+.card-title{font-family:var(--display);font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px;letter-spacing:-.2px}
+.card-sub{font-size:11px;color:var(--text3);margin-bottom:18px}
+.legend{display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* TABLE */
+.tbl{width:100%;font-size:12px;border-collapse:collapse}
+.tbl th{
+  text-align:left;font-size:10px;font-weight:700;color:var(--text3);
+  padding:8px 12px;border-bottom:1px solid var(--border);
+  text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;
+  background:var(--bg3);
+}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2);transition:background .15s}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg3);color:var(--text)}
+.tbl td:first-child{font-family:var(--mono);font-size:11px;color:var(--text3)}
+.bdg{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:700}
+.bdg-pass  {background:var(--pass-dim);  color:var(--pass)}
+.bdg-fail  {background:var(--fail-dim);  color:var(--fail)}
+.bdg-pend  {background:var(--warn-dim);  color:var(--warn)}
+.bdg-cluster{background:var(--purple-dim);color:var(--purple);border-radius:5px;font-size:10px;padding:3px 8px;font-weight:500}
+
+/* SIMULATOR */
+.sim-intro{font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.7;max-width:680px;font-weight:300}
+.sim-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.section-label{
+  font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.8px;
+  margin-bottom:18px;display:flex;align-items:center;gap:8px;
+}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.param-block{margin-bottom:18px}
+.param-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.param-name{font-size:13px;font-weight:500;color:var(--text)}
+.param-reading{font-size:13px;font-family:var(--mono);color:var(--accent);font-weight:500}
+.param-limit{font-size:10px;color:var(--text3);margin-top:5px}
+.param-limit.over{color:var(--fail);font-weight:600}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:5px;border-radius:99px;
+  background:var(--bg3);outline:none;cursor:pointer;
+  border:1px solid var(--border);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:17px;height:17px;
+  border-radius:50%;background:var(--accent);
+  border:2px solid #fff;
+  box-shadow:0 1px 6px rgba(37,99,235,.35);
+  transition:transform .15s,box-shadow .15s;
+}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15);box-shadow:0 2px 12px rgba(37,99,235,.45)}
+
+/* RESULT */
+.result-box{
+  border-radius:var(--rad-lg);padding:18px 20px;
+  margin-bottom:14px;display:flex;align-items:center;gap:16px;
+  border:1.5px solid;transition:all .35s ease;
+}
+.result-pass{background:var(--pass-dim);border-color:#86EFAC}
+.result-fail{background:var(--fail-dim);border-color:#FCA5A5}
+.result-icon{font-size:32px;line-height:1}
+.result-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px;font-weight:600}
+.result-verdict{font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:-.5px}
+.vpass{color:var(--pass)}.vfail{color:var(--fail)}
+
+.conf-wrap{margin-bottom:14px}
+.conf-header{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:7px}
+.conf-val{font-family:var(--mono);font-weight:500;color:var(--text2)}
+.conf-track{height:7px;background:var(--bg3);border-radius:99px;overflow:hidden;border:1px solid var(--border)}
+.conf-fill{height:100%;border-radius:99px;transition:width .45s cubic-bezier(.4,0,.2,1)}
+.fill-pass{background:linear-gradient(90deg,#16A34A,#22C55E)}
+.fill-fail{background:linear-gradient(90deg,#B91C1C,#EF4444)}
+
+.cluster-row{margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cluster-label{font-size:11px;color:var(--text3)}
+
+/* SHAP */
+.shap-section{border-top:1px solid var(--border);padding-top:18px;margin-top:4px}
+.shap-header{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:4px}
+.shap-note{font-size:10px;color:var(--text3);margin-bottom:14px}
+.shap-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.shap-name{font-size:11px;color:var(--text2);width:90px;flex-shrink:0}
+.shap-track{flex:1;height:14px;background:var(--bg3);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.shap-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.sfail{background:linear-gradient(90deg,#FCA5A5,#EF4444)}
+.spass{background:linear-gradient(90deg,#86EFAC,#16A34A)}
+.shap-num{font-size:10px;font-family:var(--mono);color:var(--text3);width:38px;text-align:right;flex-shrink:0}
+
+/* SUBMIT BUTTON */
+.submit-wrap{margin-top:18px;border-top:1px solid var(--border);padding-top:18px}
+.btn-submit {
+  width:100%;padding:11px 20px;
+  background:var(--accent);color:#fff;
+  border:none;border-radius:var(--rad);
+  font-family:var(--body);font-size:13px;font-weight:600;
+  cursor:pointer;letter-spacing:.1px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 2px 10px rgba(37,99,235,.3);
+  transition:background .2s,transform .15s,box-shadow .2s;
+}
+.btn-submit:hover{background:#1D4ED8;box-shadow:0 4px 16px rgba(37,99,235,.4);transform:translateY(-1px)}
+.btn-submit:active{transform:translateY(0)}
+.btn-submit:disabled{background:var(--text3);box-shadow:none;cursor:not-allowed;transform:none}
+
+/* Toast */
+.toast {
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:#fff;
+  padding:10px 20px;border-radius:99px;
+  font-size:12px;font-weight:500;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  opacity:0;transition:opacity .3s,transform .3s;
+  pointer-events:none;z-index:999;
+  display:flex;align-items:center;gap:8px;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-pass{background:var(--pass)}
+.toast-borderline{background:var(--warn)}
+
+/* Analyst note */
+.analyst-note{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;
+  background:var(--warn-dim);border:1px solid #FCD34D;
+  border-radius:var(--rad);margin-bottom:20px;
+  font-size:11px;color:var(--warn);
+}
+.analyst-note i{font-size:14px;flex-shrink:0}
+
+/* Animations */
+@keyframes fadeIn  {from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes pulse   {0%,100%{box-shadow:0 0 0 2px #DCFCE7}50%{box-shadow:0 0 0 4px #DCFCE7}}
+@keyframes pop     {0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+.metric:nth-child(1){animation:fadeIn .4s .08s ease both}
+.metric:nth-child(2){animation:fadeIn .4s .16s ease both}
+.metric:nth-child(3){animation:fadeIn .4s .24s ease both}
+.metric:nth-child(4){animation:fadeIn .4s .32s ease both}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg3)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark"><i class="ti ti-microscope"></i></div>
+      <div>
+        <div class="logo-name">QualiSense</div>
+        <div class="logo-sub">SPL Biscuit Quality Analysis · PT TUV Nord Indonesia</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="pulse-dot"></div>
+      <div class="header-tag">Decision-support only · Final authority remains with analyst</div>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="show('pg-dash',this)">
+      <i class="ti ti-layout-dashboard"></i> Dashboard
+    </button>
+    <button class="nav-btn" onclick="show('pg-sim',this)">
+      <i class="ti ti-flask"></i> Quality Simulator
+    </button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <div id="pg-dash" class="page active">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-stripe" style="background:var(--accent)"></div>
+        <div class="metric-icon mi-blue"><i class="ti ti-stack"></i></div>
+        <div class="metric-label">Total Batches</div>
+        <div class="metric-value" id="m-total">248</div>
+        <div class="metric-badge mb-info">May 2026</div>
+      </div>
+      <div class="metric">
+        <div class="metric-stripe" style="background:var(--pass)"></div>
+        <div class="metric-icon mi-green"><i class="ti ti-circle-check"></i></div>
+        <div class="metric-label">Pass Rate</div>
+        <div class="metric-value" id="m-passrate" style="color:var(--pass)">78.2%</div>
+        <div class="metric-badge mb-up" id="m-passbadge">↑ +3.1% vs Apr</div>
+      </div>
+      <div class="metric">
+        <div class="metric-stripe" style="background:var(--purple)"></div>
+        <div class="metric-icon mi-purple"><i class="ti ti-brain"></i></div>
+        <div class="metric-label">Avg Confidence</div>
+        <div class="metric-value">91.4%</div>
+        <div class="metric-badge mb-purple">XGBoost model</div>
+      </div>
+      <div class="metric">
+        <div class="metric-stripe" style="background:var(--warn)"></div>
+        <div class="metric-icon mi-warn"><i class="ti ti-alert-triangle"></i></div>
+        <div class="metric-label">Pending Review</div>
+        <div class="metric-value" id="m-pending" style="color:var(--warn)">12</div>
+        <div class="metric-badge mb-warn">Borderline cases</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">Monthly Batch Results</div>
+        <div class="card-sub">Pass vs fail count · Jan – Jun 2026</div>
+        <div class="legend">
+          <span><span class="legend-dot" style="background:#16A34A"></span>Pass</span>
+          <span><span class="legend-dot" style="background:#DC2626"></span>Fail</span>
+        </div>
+        <div style="position:relative;width:100%;height:170px">
+          <canvas id="c-monthly"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Failure Causes by Parameter</div>
+        <div class="card-sub">Most frequent non-conformance driver</div>
+        <div style="position:relative;width:100%;height:215px">
+          <canvas id="c-fail"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Batch History</div>
+      <div class="card-sub">Recent SPL certification batches processed by QualiSense</div>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Batch ID</th><th>Date</th><th>Moisture %</th><th>Microbial</th>
+            <th>Heavy metals</th><th>Storage (mo)</th><th>Cluster</th><th>Result</th><th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SIMULATOR -->
+  <div id="pg-sim" class="page">
+    <div class="analyst-note">
+      <i class="ti ti-info-circle"></i>
+      Simulator uses a rule-based approximation of XGBoost for demonstration. Final certification decisions remain with the analyst.
+    </div>
+    <p class="sim-intro">Enter laboratory test values for a biscuit batch. QualiSense predicts the certification outcome and explains which parameters contributed most. High-confidence results can be submitted directly to the queue.</p>
+    <div class="sim-layout">
+      <!-- LEFT: inputs -->
+      <div class="card">
+        <div class="section-label">Parameter Input</div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Moisture content</span>
+            <span class="param-reading"><span id="v-moist">5.2</span>%</span>
+          </div>
+          <input type="range" min="2" max="12" step="0.1" value="5.2" oninput="upd('moist',this.value,6,'max')">
+          <div class="param-limit" id="lim-moist">Limit: max 6.0% · Within range</div>
+        </div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Fat content</span>
+            <span class="param-reading"><span id="v-fat">18.5</span>%</span>
+          </div>
+          <input type="range" min="10" max="35" step="0.5" value="18.5" oninput="upd('fat',this.value,25,'max')">
+          <div class="param-limit" id="lim-fat">Limit: max 25.0% · Within range</div>
+        </div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Protein</span>
+            <span class="param-reading"><span id="v-prot">7.8</span>%</span>
+          </div>
+          <input type="range" min="3" max="15" step="0.1" value="7.8" oninput="upd('prot',this.value,6,'min')">
+          <div class="param-limit" id="lim-prot">Minimum: 6.0% · Within range</div>
+        </div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Microbial count</span>
+            <span class="param-reading"><span id="v-micro">2.1</span> log CFU/g</span>
+          </div>
+          <input type="range" min="0" max="6" step="0.1" value="2.1" oninput="upd('micro',this.value,3,'max')">
+          <div class="param-limit" id="lim-micro">Limit: max 3.0 log CFU/g · Within range</div>
+        </div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Heavy metals</span>
+            <span class="param-reading"><span id="v-metal">0.08</span> mg/kg</span>
+          </div>
+          <input type="range" min="0" max="1.5" step="0.01" value="0.08" oninput="upd('metal',this.value,0.5,'max')">
+          <div class="param-limit" id="lim-metal">Limit: max 0.5 mg/kg · Within range</div>
+        </div>
+
+        <div class="param-block">
+          <div class="param-header">
+            <span class="param-name">Storage stability</span>
+            <span class="param-reading"><span id="v-stor">11</span> months</span>
+          </div>
+          <input type="range" min="1" max="24" step="1" value="11" oninput="upd('stor',this.value,9,'min')">
+          <div class="param-limit" id="lim-stor">Minimum: 9 months · Within range</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: result -->
+      <div class="card">
+        <div class="section-label">Prediction Result</div>
+
+        <div class="result-box result-pass" id="res-box">
+          <span class="result-icon" id="res-icon">
+            <i class="ti ti-circle-check" style="color:var(--pass);font-size:32px"></i>
+          </span>
+          <div>
+            <div class="result-label">Certification outcome</div>
+            <div class="result-verdict vpass" id="res-text">PASS</div>
+          </div>
+        </div>
+
+        <div class="conf-wrap">
+          <div class="conf-header">
+            <span>Model confidence</span>
+            <span class="conf-val" id="conf-num">94%</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill fill-pass" id="conf-bar" style="width:94%"></div>
+          </div>
+        </div>
+
+        <div class="cluster-row">
+          <span class="cluster-label">K-Means cluster:</span>
+          <span class="bdg-cluster" id="cluster-val">Normal quality profile</span>
+        </div>
+
+        <div class="shap-section">
+          <div class="shap-header">SHAP Parameter Contributions</div>
+          <div class="shap-note">Red → pushes toward FAIL · Green → pushes toward PASS</div>
+          <div id="shap-bars"></div>
+        </div>
+
+        <!-- SUBMIT BUTTON -->
+        <div class="submit-wrap">
+          <button class="btn-submit" id="btn-submit" onclick="submitBatch()">
+            <i class="ti ti-send"></i>
+            <span id="btn-label">Submit to Certification Queue</span>
+          </button>
+          <div style="font-size:10px;color:var(--text3);margin-top:8px;text-align:center" id="submit-hint">
+            High-confidence prediction — ready to submit for analyst review
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <i class="ti ti-circle-check"></i>
+  <span id="toast-msg">Batch submitted</span>
+</div>
+
+<script>
+Chart.defaults.color='#94A3B8';
+Chart.defaults.borderColor='#E2E8F0';
+Chart.defaults.font.family="'DM Sans', sans-serif";
+
+/* State */
+let pendingCount = 12;
+let totalCount   = 248;
+let passCount    = Math.round(248 * 0.782); // 194
+let batchCounter = 249;
+let lastFail     = false;
+let lastConf     = 94;
+let submitted    = false;
+
+function show(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* Simulator logic */
+const P={moist:5.2,fat:18.5,prot:7.8,micro:2.1,metal:0.08,stor:11};
+const LABELS={moist:'Moisture',fat:'Fat',prot:'Protein',micro:'Microbial',metal:'Heavy metals',stor:'Storage'};
+const LIMITS={moist:{v:6,type:'max'},fat:{v:25,type:'max'},prot:{v:6,type:'min'},micro:{v:3,type:'max'},metal:{v:0.5,type:'max'},stor:{v:9,type:'min'}};
+const WEIGHTS={moist:0.35,micro:0.28,metal:0.18,prot:0.10,fat:0.06,stor:0.04};
+
+function fmt(k,v){
+  if(k==='metal') return parseFloat(v).toFixed(2);
+  if(k==='stor')  return parseInt(v);
+  return parseFloat(v).toFixed(1);
+}
+
+function upd(k,v,lim,type){
+  P[k]=parseFloat(v);
+  document.getElementById('v-'+k).textContent=fmt(k,v);
+  const el=document.getElementById('lim-'+k);
+  const over=(type==='max'&&P[k]>lim)||(type==='min'&&P[k]<lim);
+  el.className='param-limit'+(over?' over':'');
+  const unit=k==='metal'?' mg/kg':k==='stor'?' months':'%';
+  el.textContent=(type==='max'?`Limit: max ${lim}${unit}`:`Minimum: ${lim}${unit}`)
+    +'  ·  '+(over?'⚠ EXCEEDS LIMIT':'Within range');
+  submitted=false;
+  runSim();
+}
+
+function score(){
+  let s=0;
+  Object.keys(WEIGHTS).forEach(k=>{
+    const lim=LIMITS[k];
+    if(lim.type==='max'&&P[k]>lim.v) s+=WEIGHTS[k]*(P[k]-lim.v);
+    if(lim.type==='min'&&P[k]<lim.v) s+=WEIGHTS[k]*(lim.v-P[k]);
+  });
+  return s;
+}
+
+function shapData(){
+  return Object.keys(WEIGHTS).map(k=>{
+    const lim=LIMITS[k];
+    let contrib;
+    if(lim.type==='max') contrib=P[k]>lim.v?(P[k]-lim.v)*WEIGHTS[k]:-(lim.v-P[k])*WEIGHTS[k]*0.2;
+    else contrib=P[k]<lim.v?(lim.v-P[k])*WEIGHTS[k]:-(P[k]-lim.v)*WEIGHTS[k]*0.2;
+    return {k,contrib};
+  }).sort((a,b)=>Math.abs(b.contrib)-Math.abs(a.contrib));
+}
+
+function clusterName(fail){
+  if(!fail) return 'Normal quality profile';
+  if(P.moist>6&&P.micro>2.8) return 'Moisture + microbial risk';
+  if(P.moist>6) return 'Moisture non-conformance';
+  if(P.micro>3) return 'Microbial risk profile';
+  if(P.metal>0.5) return 'Heavy metals exceedance';
+  return 'Multi-parameter risk';
+}
+
+function runSim(){
+  const s=score();
+  const fail=s>0.12;
+  const isBorderline = s>0.05 && s<=0.12;
+  lastFail=fail;
+  lastConf=fail?Math.min(97,Math.round(65+s*25)):Math.max(75,Math.round(97-s*18));
+
+  /* result box */
+  document.getElementById('res-box').className='result-box '+(fail?'result-fail':'result-pass');
+  const rt=document.getElementById('res-text');
+  rt.className='result-verdict '+(fail?'vfail':'vpass');
+  rt.textContent=fail?'FAIL':'PASS';
+  document.getElementById('res-icon').innerHTML=fail
+    ?'<i class="ti ti-circle-x" style="color:var(--fail);font-size:32px"></i>'
+    :'<i class="ti ti-circle-check" style="color:var(--pass);font-size:32px"></i>';
+
+  /* confidence */
+  document.getElementById('conf-num').textContent=lastConf+'%';
+  const cb=document.getElementById('conf-bar');
+  cb.className='conf-fill '+(fail?'fill-fail':'fill-pass');
+  cb.style.width=lastConf+'%';
+
+  /* cluster */
+  document.getElementById('cluster-val').textContent=clusterName(fail);
+
+  /* SHAP */
+  const sd=shapData();
+  const maxAbs=Math.max(...sd.map(d=>Math.abs(d.contrib)),0.001);
+  document.getElementById('shap-bars').innerHTML=sd.map(d=>{
+    const pct=Math.round(Math.abs(d.contrib)/maxAbs*100);
+    const pos=d.contrib>0;
+    return `<div class="shap-row">
+      <span class="shap-name">${LABELS[d.k]}</span>
+      <div class="shap-track"><div class="shap-fill ${pos?'sfail':'spass'}" style="width:${pct}%"></div></div>
+      <span class="shap-num">${pos?'+':''}${d.contrib.toFixed(2)}</span>
+    </div>`;
+  }).join('');
+
+  /* Submit button state */
+  const btn=document.getElementById('btn-submit');
+  const hint=document.getElementById('submit-hint');
+  const lbl=document.getElementById('btn-label');
+  if(submitted){
+    btn.disabled=true;
+    lbl.textContent='Already submitted';
+    hint.textContent='Batch is in the certification queue';
+    hint.style.color='var(--pass)';
+  } else if(isBorderline){
+    btn.disabled=false;
+    btn.style.background='var(--warn)';
+    btn.style.boxShadow='0 2px 10px rgba(217,119,6,.3)';
+    lbl.textContent='Submit for Manual Review';
+    hint.textContent='Borderline result — will be added to pending review queue';
+    hint.style.color='var(--warn)';
+  } else {
+    btn.disabled=false;
+    btn.style.background='';
+    btn.style.boxShadow='';
+    lbl.textContent=fail?'Submit FAIL Result':'Submit to Certification Queue';
+    hint.textContent=fail
+      ?'Failure detected — analyst will be notified for root cause review'
+      :'High-confidence prediction — ready to submit for analyst review';
+    hint.style.color='var(--text3)';
+  }
+}
+
+function submitBatch(){
+  if(submitted) return;
+  submitted=true;
+  const isBorderline = score()>0.05 && score()<=0.12;
+
+  /* update dashboard metrics */
+  totalCount++;
+  batchCounter++;
+  if(isBorderline){
+    pendingCount++;
+  } else if(!lastFail){
+    passCount++;
+  }
+
+  /* Update metric cards */
+  document.getElementById('m-total').textContent=totalCount;
+  const newRate=Math.round((passCount/totalCount)*1000)/10;
+  document.getElementById('m-passrate').textContent=newRate+'%';
+
+  const pendEl=document.getElementById('m-pending');
+  const oldPend=pendingCount - (isBorderline?1:0);
+
+  /* animate pending count */
+  if(!isBorderline){
+    /* non-borderline: pending doesn't change (pass or fail goes straight to result) */
+  }
+  pendEl.textContent=pendingCount;
+  pendEl.style.animation='none';
+  pendEl.offsetHeight; // reflow
+  pendEl.style.animation='pop .4s ease';
+
+  /* add row to table */
+  addTableRow(isBorderline);
+
+  /* button state */
+  const btn=document.getElementById('btn-submit');
+  btn.disabled=true;
+  document.getElementById('btn-label').textContent='Submitted ✓';
+  document.getElementById('submit-hint').textContent='Batch is in the certification queue';
+  document.getElementById('submit-hint').style.color='var(--pass)';
+
+  /* toast */
+  showToast(isBorderline);
+}
+
+function addTableRow(borderline){
+  const tb=document.getElementById('tbl-body');
+  const id='BSC-0'+batchCounter;
+  const today='30 May';
+  const p=!lastFail && !borderline;
+  const res=borderline?'Pending':lastFail?'Fail':'Pass';
+  const bdgClass=borderline?'bdg-pend':p?'bdg-pass':'bdg-fail';
+  const newRow=document.createElement('tr');
+  newRow.style.background='rgba(37,99,235,0.04)';
+  newRow.innerHTML=`
+    <td>${id}</td>
+    <td style="color:var(--text3)">${today}</td>
+    <td>${P.moist.toFixed(1)}%</td>
+    <td>${P.micro.toFixed(1)}</td>
+    <td>${P.metal.toFixed(2)}</td>
+    <td>${P.stor} mo</td>
+    <td><span class="bdg-cluster">${clusterName(lastFail)}</span></td>
+    <td><span class="bdg ${bdgClass}">${res}</span></td>
+    <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${lastConf}%</td>
+  `;
+  tb.insertBefore(newRow, tb.firstChild);
+  setTimeout(()=>newRow.style.background='', 1500);
+}
+
+function showToast(borderline){
+  const t=document.getElementById('toast');
+  const msg=document.getElementById('toast-msg');
+  if(borderline){
+    t.className='toast toast-borderline';
+    t.querySelector('i').className='ti ti-clock';
+    msg.textContent='Added to pending review queue';
+  } else if(lastFail){
+    t.className='toast';
+    t.querySelector('i').className='ti ti-circle-x';
+    msg.textContent='FAIL result submitted — analyst notified';
+  } else {
+    t.className='toast toast-pass';
+    t.querySelector('i').className='ti ti-circle-check';
+    msg.textContent='PASS result submitted to certification queue';
+  }
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* Static table rows */
+const batches=[
+  {id:'BSC-0248',date:'30 May',moist:5.8,micro:2.4,metal:0.09,stor:11,cl:'Normal',res:'Pass',cf:91},
+  {id:'BSC-0247',date:'29 May',moist:7.2,micro:3.4,metal:0.12,stor:10,cl:'Moisture + microbial',res:'Fail',cf:88},
+  {id:'BSC-0246',date:'29 May',moist:5.1,micro:2.0,metal:0.07,stor:12,cl:'Normal',res:'Pass',cf:96},
+  {id:'BSC-0245',date:'28 May',moist:6.8,micro:2.8,metal:0.10,stor:9, cl:'Moisture',res:'Fail',cf:82},
+  {id:'BSC-0244',date:'28 May',moist:4.9,micro:1.9,metal:0.06,stor:13,cl:'Normal',res:'Pass',cf:97},
+  {id:'BSC-0243',date:'27 May',moist:5.5,micro:2.2,metal:0.08,stor:11,cl:'Normal',res:'Pass',cf:94},
+  {id:'BSC-0242',date:'27 May',moist:5.3,micro:3.8,metal:0.11,stor:10,cl:'Microbial risk',res:'Fail',cf:85},
+  {id:'BSC-0241',date:'26 May',moist:5.0,micro:2.1,metal:0.05,stor:12,cl:'Normal',res:'Pass',cf:95},
+];
+const tb=document.getElementById('tbl-body');
+batches.forEach(b=>{
+  const p=b.res==='Pass';
+  tb.innerHTML+=`<tr>
+    <td>${b.id}</td>
+    <td style="color:var(--text3)">${b.date}</td>
+    <td>${b.moist.toFixed(1)}%</td>
+    <td>${b.micro.toFixed(1)}</td>
+    <td>${b.metal.toFixed(2)}</td>
+    <td>${b.stor} mo</td>
+    <td><span class="bdg-cluster">${b.cl}</span></td>
+    <td><span class="bdg ${p?'bdg-pass':'bdg-fail'}">${b.res}</span></td>
+    <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${b.cf}%</td>
+  </tr>`;
+});
+
+/* Charts */
+new Chart(document.getElementById('c-monthly'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[
+      {label:'Pass',data:[38,41,35,44,48,51],backgroundColor:'rgba(22,163,74,.8)',borderRadius:4,borderSkipped:false},
+      {label:'Fail', data:[12,9,14,11,8,7], backgroundColor:'rgba(220,38,38,.7)',borderRadius:4,borderSkipped:false}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{font:{size:11}}},
+      y:{stacked:true,grid:{color:'rgba(226,232,240,.8)'},ticks:{font:{size:11}}}
+    }}
+});
+
+new Chart(document.getElementById('c-fail'),{
+  type:'bar',
+  data:{
+    labels:['Moisture','Microbial','Heavy metals','Protein','Fat','Storage'],
+    datasets:[{label:'Failure %',data:[38,27,15,11,6,3],
+      backgroundColor:['rgba(220,38,38,.85)','rgba(220,38,38,.65)','rgba(220,38,38,.5)','rgba(220,38,38,.38)','rgba(220,38,38,.28)','rgba(220,38,38,.18)'],
+      borderRadius:4}]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:'rgba(226,232,240,.8)'},ticks:{font:{size:11},callback:v=>v+'%'}},
+      y:{grid:{display:false},ticks:{font:{size:11}}}
+    }}
+});
+
+runSim();
+</script>
+</body>
+</html>
